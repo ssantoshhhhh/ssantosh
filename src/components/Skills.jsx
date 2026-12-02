@@ -8,8 +8,7 @@ import {
   SiGit, SiDocker, SiPostman, SiPrisma, SiN8N,
   SiVercel, SiNetlify, SiRender, SiGithubpages,
 } from 'react-icons/si';
-import Reveal from './Reveal';
-import SectionHeader from './SectionHeader';
+import ZoomReveal from './ZoomReveal';
 
 // [name, Icon, brand colour shown on hover]
 const CATEGORIES = [
@@ -55,11 +54,10 @@ export default function Skills() {
   const cat = CATEGORIES[active];
 
   return (
-    <section id="skills" className="section">
-      <div className="container center">
-        <SectionHeader align="center" title="Skills" sub="The languages, frameworks and tools I use most." />
+    <ZoomReveal id="skills" word="Skills" overlay="#f5f5f7">
+        <p className="zoom-sub">The languages, frameworks and tools I use most.</p>
 
-        <Reveal delay={0.1}>
+        <div>
           <div className="segmented" role="tablist" aria-label="Skill categories">
             {CATEGORIES.map((c, i) => (
               <button
@@ -80,7 +78,7 @@ export default function Skills() {
               </button>
             ))}
           </div>
-        </Reveal>
+        </div>
 
         <div className="skill-stage" role="tabpanel" aria-label={cat.title}>
           <AnimatePresence mode="wait" initial={false}>
@@ -108,7 +106,6 @@ export default function Skills() {
             </motion.ul>
           </AnimatePresence>
         </div>
-      </div>
-    </section>
+    </ZoomReveal>
   );
 }
