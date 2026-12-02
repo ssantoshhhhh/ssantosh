@@ -18,14 +18,13 @@ export default function Navbar() {
       // Light-on-dark nav while a dark area sits under it.
       const probe = 24;
       const under = el => { if (!el) return false; const r = el.getBoundingClientRect(); return r.top <= probe && r.bottom >= probe; };
-      // The contact zoom is dark only once you've flown through the letters (~60% of its track).
-      const track = document.querySelector('[data-zoom-track]');
-      let zoomDark = false;
-      if (track) {
+      // Inside a fly-through zoom the screen is filled with the dark letter for part of the track.
+      const zoomDark = [...document.querySelectorAll('[data-zoom-track]')].some(track => {
         const r = track.getBoundingClientRect();
-        const progress = -r.top / Math.max(1, r.height - window.innerHeight);
-        zoomDark = r.top <= probe && r.bottom >= probe && progress > 0.6;
-      }
+        if (!(r.top <= probe && r.bottom >= probe)) return false;
+        const p = -r.top / Math.max(1, r.height - window.innerHeight);
+        return p >= Number(track.dataset.darkFrom ?? 2) && p <= Number(track.dataset.darkTo ?? -1);
+      });
       setOnDark(
         under(document.getElementById('home')) ||
         [...document.querySelectorAll('[data-dark]')].some(under) ||
