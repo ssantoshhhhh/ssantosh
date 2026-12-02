@@ -3,6 +3,7 @@ import { motion, useScroll, useTransform, useReducedMotion } from 'motion/react'
 import { FiChevronRight } from 'react-icons/fi';
 import portrait from '../assets/photo.jpg';
 import { RESUME_URL, SOCIALS, scrollToId } from '../site';
+import { mapRange } from '../lib/mapRange';
 
 // Entrance is pure CSS (.rise) so the hero is visible even before JS animations run.
 const enter = (delay) => ({ className: 'rise', style: { animationDelay: `${delay}s` } });
@@ -13,12 +14,12 @@ export default function Hero() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
 
   // Scroll parallax: the text lifts away and fades while the portrait drifts slower and zooms in slightly.
-  const textY       = useTransform(scrollYProgress, [0, 1], [0, -120]);
-  const textOpacity = useTransform(scrollYProgress, [0, 0.55], [1, 0]);
-  const photoY      = useTransform(scrollYProgress, [0, 1], [0, 140]);
-  const photoScale  = useTransform(scrollYProgress, [0, 1], [1, 1.08]);
-  const photoFade   = useTransform(scrollYProgress, [0.3, 0.9], [1, 0.35]);
-  const cueOpacity  = useTransform(scrollYProgress, [0, 0.1], [1, 0]);
+  const textY       = useTransform(() => mapRange(scrollYProgress.get(), 0, 1, 0, -120));
+  const textOpacity = useTransform(() => mapRange(scrollYProgress.get(), 0, 0.55, 1, 0));
+  const photoY      = useTransform(() => mapRange(scrollYProgress.get(), 0, 1, 0, 140));
+  const photoScale  = useTransform(() => mapRange(scrollYProgress.get(), 0, 1, 1, 1.08));
+  const photoFade   = useTransform(() => mapRange(scrollYProgress.get(), 0.3, 0.9, 1, 0.35));
+  const cueOpacity  = useTransform(() => mapRange(scrollYProgress.get(), 0, 0.1, 1, 0));
 
   return (
     <section id="home" ref={ref} className="hero">

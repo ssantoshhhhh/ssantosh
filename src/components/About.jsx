@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { motion, useScroll, useTransform, useReducedMotion } from 'motion/react';
 import Reveal from './Reveal';
+import { mapRange } from '../lib/mapRange';
 
 const TEXT =
   "I love building things for the web. What started with small HTML pages has grown into full-stack " +
@@ -9,7 +10,7 @@ const TEXT =
   'interface to wiring up the APIs and databases behind it.';
 
 function Word({ children, progress, range }) {
-  const opacity = useTransform(progress, range, [0.16, 1]);
+  const opacity = useTransform(() => mapRange(progress.get(), range[0], range[1], 0.16, 1));
   return <motion.span style={{ opacity }}>{children}</motion.span>;
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useTransform, useMotionValue, useReducedMotion } from 'motion/react';
+import { mapRange } from '../lib/mapRange';
 
 const FONT_STACK = "-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, 'Segoe UI', Roboto, sans-serif";
 const WEIGHT = 800;
@@ -64,11 +65,12 @@ function fitFontSize(word, w, h) {
 
 /**
  * Apple-style "fly through the letters" reveal.
- * The word is cut out of a solid overlay (coloured like the section above), so the dark
- * stage shows through the letters. Scrolling pins the stage and zooms into a letter until
- * it fills the screen; then `children` fade up on the dark stage.
+ * The word is cut out of a solid overlay (coloured like the section above), so `fill`
+ * shows through the letters. Scrolling pins the stage and zooms into a letter until
+ * it fills the screen; the fill dissolves and `children` fade up on the light stage.
+ * `children` may be a function receiving the scroll progress (0–1), for scroll-scrubbed reveals.
  */
-export default function ZoomReveal({ id, word, overlay = '#f5f5f7', children }) {
+export default function ZoomReveal({ id, word, overlay = '#f5f5f7', fill = '#1d1d1f', children }) {
   const reduce = useReducedMotion();
   const trackRef = useRef(null);
   const stageRef = useRef(null);
@@ -79,6 +81,7 @@ export default function ZoomReveal({ id, word, overlay = '#f5f5f7', children }) 
   const maxScale = useMotionValue(60);
   const cx = useMotionValue(0);
   const cy = useMotionValue(0);
+  const full = useMotionValue(1); // progress stand-in when motion is reduced
 
   useEffect(() => {
     if (reduce) return;
@@ -120,24 +123,40 @@ export default function ZoomReveal({ id, word, overlay = '#f5f5f7', children }) 
     const py = y + (cy.get() - y) * glide;
     return `translate(${px} ${py}) scale(${scale}) translate(${-x} ${-y})`;
   });
-  // Write the SVG transform attribute directly (Motion would treat `transform` as a CSS transform).
+  // Apply everything that must stay in lockstep with the zoom directly to the DOM:
+  // the SVG transform attribute (Motion would treat `transform` as CSS), the overlay fade-out
+  // (then removed entirely so nothing lingers), and the accent gradient dissolving to the stage.
+  const overlayRef = useRef(null);
+  const gradientRef = useRef(null);
   useEffect(() => {
-    const apply = v => wordRef.current?.setAttribute('transform', v);
-    apply(maskTransform.get());
-    return maskTransform.on('change', apply);
-  }, [maskTransform, box]);
+    const clamp = n => Math.min(1, Math.max(0, n));
+    const sync = () => {
+      const p = scrollYProgress.get();
+      wordRef.current?.setAttribute('transform', maskTransform.get());
+      const o = clamp((0.64 - p) / 0.08);
+      if (overlayRef.current) {
+        overlayRef.current.style.opacity = String(o);
+        overlayRef.current.style.visibility = o <= 0 ? 'hidden' : 'visible';
+      }
+      if (gradientRef.current) gradientRef.current.style.opacity = String(clamp((0.72 - p) / 0.08));
+    };
+    sync();
+    const a = maskTransform.on('change', sync);
+    const b = scrollYProgress.on('change', sync);
+    return () => { a(); b(); };
+  }, [maskTransform, scrollYProgress, box]);
 
-  const overlayOpacity = useTransform(scrollYProgress, [0.56, 0.64], [1, 0]);
-  const contentOpacity = useTransform(scrollYProgress, [0.6, 0.8], [0, 1]);
-  const contentY       = useTransform(scrollYProgress, [0.6, 0.86], [60, 0]);
-  const contentScale   = useTransform(scrollYProgress, [0.6, 0.86], [0.94, 1]);
+  // Computed in JS (function form) rather than handed to the browser's native scroll timeline,
+  // so they stay exactly in step with the zoom on every browser.
+  const contentOpacity = useTransform(() => mapRange(scrollYProgress.get(), 0.7, 0.84, 0, 1));
+  const contentY       = useTransform(() => mapRange(scrollYProgress.get(), 0.7, 0.9, 60, 0));
+  const contentScale   = useTransform(() => mapRange(scrollYProgress.get(), 0.7, 0.9, 0.94, 1));
 
   if (reduce) {
     return (
-      <section id={id} className="zoom-dark section" data-dark>
+      <section id={id} className="zoom-section section">
         <div className="container center">
-          <h2 className="headline" style={{ color: '#fff' }}>{word}</h2>
-          {children}
+          {typeof children === 'function' ? children(full) : children}
         </div>
       </section>
     );
@@ -146,23 +165,25 @@ export default function ZoomReveal({ id, word, overlay = '#f5f5f7', children }) 
   const maskId = `zoom-mask-${id}`;
 
   return (
-    <section id={id} className="zoom-dark">
-      <div ref={trackRef} className="zoom-track" data-zoom-track>
+    <section id={id} className="zoom-section">
+      <div ref={trackRef} className="zoom-track" data-zoom-track data-dark-from="0.4" data-dark-to="0.68">
         <div ref={stageRef} className="zoom-stage">
+          {/* What shows through the letters (the site's ink colour); it dissolves into the stage. */}
+          <div ref={gradientRef} className="zoom-gradient" style={{ background: fill }} aria-hidden="true" />
           <motion.div
             className="container center zoom-details"
             style={{ opacity: contentOpacity, y: contentY, scale: contentScale }}
           >
-            {children}
+            {typeof children === 'function' ? children(scrollYProgress) : children}
           </motion.div>
 
           {box ? (
-            <motion.svg
+            <svg
+              ref={overlayRef}
               className="zoom-mask"
               width={box.w}
               height={box.h}
               viewBox={`0 0 ${box.w} ${box.h}`}
-              style={{ opacity: overlayOpacity }}
               aria-hidden="true"
             >
               <defs>
@@ -184,9 +205,9 @@ export default function ZoomReveal({ id, word, overlay = '#f5f5f7', children }) 
                 </mask>
               </defs>
               <rect width={box.w} height={box.h} fill={overlay} mask={`url(#${maskId})`} />
-            </motion.svg>
+            </svg>
           ) : (
-            <motion.div className="zoom-mask" style={{ background: overlay, opacity: overlayOpacity }} aria-hidden="true" />
+            <div ref={overlayRef} className="zoom-mask" style={{ background: overlay }} aria-hidden="true" />
           )}
           <h2 className="sr-only">{word}</h2>
         </div>
