@@ -20,6 +20,6 @@ export function scrollToId(id) {
   if (id === 'home') { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   const el = document.getElementById(id);
   if (!el) return;
-  const y = el.getBoundingClientRect().top + window.scrollY - 48;
+  const y = el.getBoundingClientRect().top + window.scrollY - 80; // clear the floating nav
   window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
 }

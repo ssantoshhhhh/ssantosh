@@ -14,16 +14,16 @@ import { mapRange } from '../lib/mapRange';
 // [name, Icon, brand colour]
 const CATEGORIES = [
   { title: 'Frontend', Icon: FiMonitor, span: 2, note: 'Interfaces that feel fast and look sharp.', skills: [
-    ['React', SiReact, '#61dafb'], ['Next.js', SiNextdotjs, '#000000'], ['JavaScript', SiJavascript, '#e5b800'],
+    ['React', SiReact, '#61dafb'], ['Next.js', SiNextdotjs, 'var(--ink)'], ['JavaScript', SiJavascript, '#e5b800'],
     ['Tailwind CSS', SiTailwindcss, '#06b6d4'], ['HTML & CSS', SiHtml5, '#e34f26'],
     ['Material UI', SiMui, '#007fff'], ['Electron', SiElectron, '#47848f'],
   ] },
   { title: 'Backend', Icon: FiServer, span: 1, note: 'APIs and services.', skills: [
-    ['Node.js', SiNodedotjs, '#339933'], ['Express', SiExpress, '#000000'], ['NestJS', SiNestjs, '#e0234e'],
+    ['Node.js', SiNodedotjs, '#339933'], ['Express', SiExpress, 'var(--ink)'], ['NestJS', SiNestjs, '#e0234e'],
     ['REST APIs', FiCode, '#0071e3'], ['PHP', SiPhp, '#777bb4'],
   ] },
   { title: 'Data', Icon: FiDatabase, span: 1, note: 'Storing and finding things.', skills: [
-    ['MongoDB', SiMongodb, '#47a248'], ['MySQL', SiMysql, '#4479a1'], ['Prisma', SiPrisma, '#2d3748'],
+    ['MongoDB', SiMongodb, '#47a248'], ['MySQL', SiMysql, '#4479a1'], ['Prisma', SiPrisma, 'var(--ink)'],
     ['Pinecone', FiDatabase, '#0071e3'],
   ] },
   { title: 'Languages', Icon: FiTerminal, span: 1, note: 'What I think in.', skills: [
@@ -34,8 +34,8 @@ const CATEGORIES = [
     ['n8n', SiN8N, '#ea4b71'], ['RAG', FiCode, '#8e44ec'],
   ] },
   { title: 'Deployment', Icon: FiCloud, span: 1, note: 'Getting it live.', skills: [
-    ['Vercel', SiVercel, '#000000'], ['Netlify', SiNetlify, '#00ad9f'], ['Render', SiRender, '#2bb594'],
-    ['GitHub Pages', SiGithubpages, '#222222'],
+    ['Vercel', SiVercel, 'var(--ink)'], ['Netlify', SiNetlify, '#00ad9f'], ['Render', SiRender, '#2bb594'],
+    ['GitHub Pages', SiGithubpages, 'var(--ink)'],
   ] },
 ];
 
@@ -121,7 +121,7 @@ function Switcher() {
 
 export default function Skills() {
   return (
-    <ZoomReveal id="skills" word="Skills" overlay="#f5f5f7">
+    <ZoomReveal id="skills" word="Skills" overlay="#f5f5f7" fill="#000" darkTo={1}>
       {progress => (
         <div className="skills-inner">
           <p className="skills-eyebrow">Skills</p>

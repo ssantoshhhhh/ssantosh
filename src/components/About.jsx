@@ -9,8 +9,16 @@ const TEXT =
   'official website, and an AI-powered productivity app. I enjoy the whole journey, from designing a clean ' +
   'interface to wiring up the APIs and databases behind it.';
 
-function Word({ children, progress, range }) {
-  const opacity = useTransform(() => mapRange(progress.get(), range[0], range[1], 0.16, 1));
+// Each letter fades over a window that overlaps its neighbours, so the reveal
+// reads as a soft gradient sweeping through the text rather than a hard step.
+const FADE_WINDOW = 0.06;
+
+const WORDS = TEXT.split(' ');
+const TOTAL_LETTERS = WORDS.reduce((n, w) => n + w.length, 0);
+
+function Letter({ children, progress, index }) {
+  const start = (index / TOTAL_LETTERS) * (1 - FADE_WINDOW);
+  const opacity = useTransform(() => mapRange(progress.get(), start, start + FADE_WINDOW, 0.16, 1));
   return <motion.span style={{ opacity }}>{children}</motion.span>;
 }
 
@@ -18,7 +26,8 @@ export default function About() {
   const ref = useRef(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.85', 'end 0.45'] });
-  const words = TEXT.split(' ');
+
+  let letterIndex = 0;
 
   return (
     <section id="about" className="statement">
@@ -26,13 +35,18 @@ export default function About() {
         <Reveal><p className="label">About me</p></Reveal>
         <p ref={ref} className="statement-text">
           <span className="sr-only">{TEXT}</span>
-          {words.map((w, i) =>
+          {WORDS.map((w, i) =>
             reduce
               ? <span key={i} aria-hidden="true">{w}</span>
               : (
-                <Word key={i} progress={scrollYProgress} range={[i / words.length, (i + 1) / words.length]}>
-                  <span aria-hidden="true">{w}</span>
-                </Word>
+                // Keep letters grouped per word so lines never break mid-word.
+                <span key={i} aria-hidden="true" className="statement-word">
+                  {Array.from(w).map((ch, j) => (
+                    <Letter key={j} progress={scrollYProgress} index={letterIndex++}>
+                      {ch}
+                    </Letter>
+                  ))}
+                </span>
               )
           )}
         </p>

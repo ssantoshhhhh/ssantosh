@@ -18,11 +18,19 @@ export default function App() {
         <About />
         <Experience />
         <Projects />
-        <Skills />
-        <Education />
-        <Contact />
+        {/* From Skills down the page is dark. data-dark switches the nav to light-on-dark;
+            Skills handles that itself because it opens on a light overlay. */}
+        <div className="theme-dark">
+          <Skills />
+        </div>
+        <div className="theme-dark" data-dark>
+          <Education />
+          <Contact />
+        </div>
       </main>
-      <Footer />
+      <div className="theme-dark" data-dark>
+        <Footer />
+      </div>
     </>
   );
 }
