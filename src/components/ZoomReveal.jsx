@@ -70,11 +70,10 @@ function fitFontSize(word, w, h) {
  * it fills the screen; the fill dissolves and `children` fade up on the light stage.
  * `children` may be a function receiving the scroll progress (0–1), for scroll-scrubbed reveals.
  */
-export default function ZoomReveal({ id, word, overlay = '#f5f5f7', fill = '#1d1d1f', children }) {
+export default function ZoomReveal({ id, word, overlay = '#f5f5f7', fill = '#1d1d1f', darkTo = 0.68, children }) {
   const reduce = useReducedMotion();
   const trackRef = useRef(null);
   const stageRef = useRef(null);
-  const wordRef = useRef(null);
   const [box, setBox] = useState(null); // { w, h, fs, baseline }
   const ox = useMotionValue(0);
   const oy = useMotionValue(0);
@@ -108,43 +107,57 @@ export default function ZoomReveal({ id, word, overlay = '#f5f5f7', fill = '#1d1
 
   const { scrollYProgress } = useScroll({ target: trackRef, offset: ['start start', 'end end'] });
 
-  // 0 – 0.12: hold so the word can be read. 0.12 – 0.64: fly into the letter, accelerating.
-  const zoomT = useTransform(() => Math.min(1, Math.max(0, (scrollYProgress.get() - 0.12) / 0.52)));
-  const maskTransform = useTransform(() => {
-    const t = zoomT.get();
-    const x = ox.get();
-    const y = oy.get();
-    // Scale accelerates (like flying in) while the target letter glides smoothly to the centre,
-    // so the camera moves straight into the letter instead of drifting sideways.
-    const scale = 1 + (maxScale.get() - 1) * t ** 3;
-    const c = Math.min(1, t / 0.55);
-    const glide = c * c * (3 - 2 * c); // smoothstep
-    const px = x + (cx.get() - x) * glide;
-    const py = y + (cy.get() - y) * glide;
-    return `translate(${px} ${py}) scale(${scale}) translate(${-x} ${-y})`;
-  });
-  // Apply everything that must stay in lockstep with the zoom directly to the DOM:
-  // the SVG transform attribute (Motion would treat `transform` as CSS), the overlay fade-out
-  // (then removed entirely so nothing lingers), and the accent gradient dissolving to the stage.
+  // The overlay is drawn on a canvas with the same font engine that picked the zoom target.
+  // (An SVG mask was used before, but Chrome re-lays-out SVG text at large scales, so the
+  // letters drifted away from the target and the camera flew out of the stroke.)
   const overlayRef = useRef(null);
   const gradientRef = useRef(null);
   useEffect(() => {
+    const canvas = overlayRef.current;
+    if (!canvas || !box) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(box.w * dpr);
+    canvas.height = Math.round(box.h * dpr);
+    const ctx = canvas.getContext('2d');
     const clamp = n => Math.min(1, Math.max(0, n));
+
     const sync = () => {
       const p = scrollYProgress.get();
-      wordRef.current?.setAttribute('transform', maskTransform.get());
       const o = clamp((0.64 - p) / 0.08);
-      if (overlayRef.current) {
-        overlayRef.current.style.opacity = String(o);
-        overlayRef.current.style.visibility = o <= 0 ? 'hidden' : 'visible';
-      }
+      canvas.style.opacity = String(o);
+      canvas.style.visibility = o <= 0 ? 'hidden' : 'visible';
       if (gradientRef.current) gradientRef.current.style.opacity = String(clamp((0.72 - p) / 0.08));
+      if (o <= 0) return;
+
+      // 0 – 0.12: hold so the word can be read. 0.12 – 0.64: fly into the letter, accelerating.
+      // Scale accelerates (like flying in) while the target glides smoothly to the centre,
+      // so the camera moves straight into the letter instead of drifting sideways.
+      const t = clamp((p - 0.12) / 0.52);
+      const x = ox.get();
+      const y = oy.get();
+      const scale = 1 + (maxScale.get() - 1) * t ** 3;
+      const c = Math.min(1, t / 0.55);
+      const glide = c * c * (3 - 2 * c); // smoothstep
+      const px = x + (cx.get() - x) * glide;
+      const py = y + (cy.get() - y) * glide;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, box.w, box.h);
+      ctx.fillStyle = overlay;
+      ctx.fillRect(0, 0, box.w, box.h);
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.translate(px, py);
+      ctx.scale(scale, scale);
+      ctx.translate(-x, -y);
+      ctx.font = `${WEIGHT} ${box.fs}px ${FONT_STACK}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(word, box.w / 2, box.baseline);
     };
     sync();
-    const a = maskTransform.on('change', sync);
-    const b = scrollYProgress.on('change', sync);
-    return () => { a(); b(); };
-  }, [maskTransform, scrollYProgress, box]);
+    return scrollYProgress.on('change', sync);
+  }, [box, word, overlay, scrollYProgress, ox, oy, cx, cy, maxScale]);
 
   // Computed in JS (function form) rather than handed to the browser's native scroll timeline,
   // so they stay exactly in step with the zoom on every browser.
@@ -162,11 +175,9 @@ export default function ZoomReveal({ id, word, overlay = '#f5f5f7', fill = '#1d1
     );
   }
 
-  const maskId = `zoom-mask-${id}`;
-
   return (
     <section id={id} className="zoom-section">
-      <div ref={trackRef} className="zoom-track" data-zoom-track data-dark-from="0.4" data-dark-to="0.68">
+      <div ref={trackRef} className="zoom-track" data-zoom-track data-dark-from="0.4" data-dark-to={darkTo}>
         <div ref={stageRef} className="zoom-stage">
           {/* What shows through the letters (the site's ink colour); it dissolves into the stage. */}
           <div ref={gradientRef} className="zoom-gradient" style={{ background: fill }} aria-hidden="true" />
@@ -178,36 +189,9 @@ export default function ZoomReveal({ id, word, overlay = '#f5f5f7', fill = '#1d1
           </motion.div>
 
           {box ? (
-            <svg
-              ref={overlayRef}
-              className="zoom-mask"
-              width={box.w}
-              height={box.h}
-              viewBox={`0 0 ${box.w} ${box.h}`}
-              aria-hidden="true"
-            >
-              <defs>
-                <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={box.w} height={box.h}>
-                  <rect width={box.w} height={box.h} fill="#fff" />
-                  <g ref={wordRef}>
-                    <text
-                      x={box.w / 2}
-                      y={box.baseline}
-                      textAnchor="middle"
-                      fontSize={box.fs}
-                      fontWeight={WEIGHT}
-                      fontFamily={FONT_STACK}
-                      fill="#000"
-                    >
-                      {word}
-                    </text>
-                  </g>
-                </mask>
-              </defs>
-              <rect width={box.w} height={box.h} fill={overlay} mask={`url(#${maskId})`} />
-            </svg>
+            <canvas ref={overlayRef} className="zoom-mask" aria-hidden="true" />
           ) : (
-            <div ref={overlayRef} className="zoom-mask" style={{ background: overlay }} aria-hidden="true" />
+            <div className="zoom-mask" style={{ background: overlay }} aria-hidden="true" />
           )}
           <h2 className="sr-only">{word}</h2>
         </div>

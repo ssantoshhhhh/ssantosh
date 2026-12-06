@@ -73,40 +73,41 @@ export default function Experience() {
   return (
     <section id="experience" className="section">
       <div className="container">
-        <SectionHeader eyebrow="Experience" title="Learning by building." />
-
         <div className="exp-split">
-          {/* Pinned panel: crossfades to whichever entry is in focus. */}
-          <aside className="exp-sticky" aria-hidden="true">
-            <div className="exp-counter">
-              <span>{String(active + 1).padStart(2, '0')}</span> / {String(ITEMS.length).padStart(2, '0')}
-            </div>
-            <div className="exp-panel">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={active}
-                  initial={reduce ? false : { opacity: 0, y: 28, filter: 'blur(8px)' }}
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  exit={reduce ? undefined : { opacity: 0, y: -28, filter: 'blur(8px)' }}
-                  transition={{ duration: 0.55, ease: EASE }}
-                >
-                  <div className="exp-panel-kind">{cur.kind}</div>
-                  <div className="exp-panel-org">{cur.org}</div>
-                  <div className="exp-panel-when">{cur.when}</div>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-            <div className="exp-steps">
-              {ITEMS.map((_, i) => (
-                <span key={i} className="exp-step">
-                  <motion.span
-                    className="exp-step-fill"
-                    initial={false}
-                    animate={{ scaleX: i <= active ? 1 : 0 }}
-                    transition={{ duration: 0.6, ease: EASE }}
-                  />
-                </span>
-              ))}
+          {/* Pinned column: section header plus a panel that crossfades to the entry in focus. */}
+          <aside className="exp-sticky">
+            <SectionHeader eyebrow="Experience" title="Learning by building." />
+            <div className="exp-sticky-panel" aria-hidden="true">
+              <div className="exp-counter">
+                <span>{String(active + 1).padStart(2, '0')}</span> / {String(ITEMS.length).padStart(2, '0')}
+              </div>
+              <div className="exp-panel">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={active}
+                    initial={reduce ? false : { opacity: 0, y: 28, filter: 'blur(8px)' }}
+                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    exit={reduce ? undefined : { opacity: 0, y: -28, filter: 'blur(8px)' }}
+                    transition={{ duration: 0.55, ease: EASE }}
+                  >
+                    <div className="exp-panel-kind">{cur.kind}</div>
+                    <div className="exp-panel-org">{cur.org}</div>
+                    <div className="exp-panel-when">{cur.when}</div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+              <div className="exp-steps">
+                {ITEMS.map((_, i) => (
+                  <span key={i} className="exp-step">
+                    <motion.span
+                      className="exp-step-fill"
+                      initial={false}
+                      animate={{ scaleX: i <= active ? 1 : 0 }}
+                      transition={{ duration: 0.6, ease: EASE }}
+                    />
+                  </span>
+                ))}
+              </div>
             </div>
           </aside>
 
